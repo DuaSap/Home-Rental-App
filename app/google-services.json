@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "765159134350",
+    "project_id": "apptro-9bcc3",
+    "storage_bucket": "apptro-9bcc3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:765159134350:android:955756e2be12f4a15d65df",
+        "android_client_info": {
+          "package_name": "com.example.fyp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "765159134350-61m725pv59u254ekovnstdr8s7unq2cc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDuvnVer81Qmb8Id9BPXo_zG6WxyLYg_Ow"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "765159134350-61m725pv59u254ekovnstdr8s7unq2cc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

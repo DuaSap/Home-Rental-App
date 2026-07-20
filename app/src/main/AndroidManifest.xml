@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.fyp">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@android:drawable/star_big_on"
+        android:label="MyApp"
+        android:roundIcon="@android:drawable/star_big_on"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FYP">
+        <activity
+            android:name=".TenantForms"
+            android:exported="false" />
+        <activity
+            android:name=".ReportedIssue"
+            android:exported="false" />
+        <activity
+            android:name=".AccountDetail"
+            android:exported="false" />
+        <activity
+            android:name=".OwnerChat"
+            android:exported="false" />
+        <activity
+            android:name=".OwnerNotify"
+            android:exported="false" />
+        <activity
+            android:name=".RoomDetail"
+            android:exported="false" />
+        <activity
+            android:name=".CreateRoom"
+            android:exported="false" />
+        <activity
+            android:name=".TenantBilling"
+            android:exported="false" />
+        <activity
+            android:name=".OwnerBilling"
+            android:exported="false" />
+        <activity
+            android:name=".OwnerElectricWater"
+            android:exported="false" />
+        <activity
+            android:name=".OwnerProfile"
+            android:exported="false" />
+        <activity
+            android:name=".TenantProfile"
+            android:exported="false" />
+        <activity
+            android:name=".Camera"
+            android:exported="false" />
+        <activity
+            android:name=".TenantElectricWater"
+            android:exported="false" />
+        <activity
+            android:name=".ReportIssue"
+            android:exported="false" />
+        <activity
+            android:name=".ChatScreen"
+            android:exported="false" />
+        <activity
+            android:name=".RegForm"
+            android:exported="false" />
+        <activity
+            android:name=".TenantHomeScreen"
+            android:exported="false" />
+        <activity
+            android:name=".TenantRequest"
+            android:exported="false" />
+        <activity android:name=".Role" />
+        <activity android:name=".OwnerHomeScreen" />
+        <activity
+            android:name=".SignUp"
+            android:exported="true" />
+        <activity
+            android:name=".Login"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

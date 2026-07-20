@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_chat"
+        android:icon="@drawable/ic_message"
+        android:title="Chat"/>
+
+    <item
+        android:id="@+id/nav_utilities"
+        android:icon="@drawable/ic_water"
+        android:title="Utilities"/>
+    <item
+        android:id="@+id/nav_payments"
+        android:icon="@drawable/ic_money"
+        android:title="Payments"/>
+
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_person"
+        android:title="Profile"/>
+
+</menu>
