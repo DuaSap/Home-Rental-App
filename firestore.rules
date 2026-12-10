@@ -1,0 +1,206 @@
+rules_version = '2';
+
+// Sunlit Home – Firestore Security Rules
+// Deploy: firebase deploy --only firestore:rules   (or paste into Firebase Console → Firestore → Rules)
+//
+// Model: an owner owns rooms (rooms.ownerId); a tenant belongs to one room
+// (users.roomId and rooms.tenants). Everything else is scoped to a room via roomId.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------ helpers
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    function roomPath(id) { return /databases/$(database)/documents/rooms/$(id); }
+    function roomOf(id) { return get(roomPath(id)).data; }
+    function validRoomId(id) { return id is string && id != '' && exists(roomPath(id)); }
+
+    // The caller owns room `id`.
+    function ownsRoom(id) { return validRoomId(id) && roomOf(id).ownerId == me(); }
+    // The caller lives in room `id`.
+    function livesIn(id) { return validRoomId(id) && me() in roomOf(id).get('tenants', []); }
+    function inRoom(id) { return ownsRoom(id) || livesIn(id); }
+
+    function myProfile() { return get(/databases/$(database)/documents/users/$(me())).data; }
+    function myRoomId() { return myProfile().get('roomId', ''); }
+    function isOwnerRole() { return myProfile().get('role', '') == 'owner'; }
+
+    function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function unchanged(key) { return !request.resource.data.diff(resource.data).affectedKeys().hasAny([key]); }
+
+    // ------------------------------------------------------------ users
+    match /users/{uid} {
+      // Self; the owner of the tenant's room; the tenant's own owner and roommates.
+      allow read: if signedIn() && (
+        uid == me()
+        || resource == null
+        || (resource != null && ownsRoom(resource.data.get('roomId', '')))
+        || (resource != null && myRoomId() != '' && validRoomId(myRoomId())
+            && (roomOf(myRoomId()).ownerId == uid || resource.data.get('roomId', '') == myRoomId()))
+      );
+
+      allow create: if signedIn() && uid == me()
+        && request.resource.data.get('roomId', '') == ''
+        && request.resource.data.get('role', 'tenant') in ['tenant', 'owner'];
+
+      // Self-edit: anything except joining a room (that only happens through an accepted request).
+      allow update: if signedIn() && uid == me()
+        && (unchanged('roomId') || request.resource.data.roomId == '')
+        && request.resource.data.get('role', 'tenant') in ['tenant', 'owner'];
+
+      // Owner accepts a join request: roomId '' -> their room, request pending -> accepted.
+      allow update: if signedIn() && uid != me() && changes(['roomId'])
+        && resource.data.get('roomId', '') == ''
+        && ownsRoom(request.resource.data.roomId)
+        && get(/databases/$(database)/documents/room_requests/$(request.resource.data.roomId + '_' + uid)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/room_requests/$(request.resource.data.roomId + '_' + uid)).data.status == 'accepted'
+        && uid in getAfter(roomPath(request.resource.data.roomId)).data.tenants;
+
+      // Owner removes a tenant from one of their rooms.
+      allow update: if signedIn() && uid != me() && changes(['roomId'])
+        && request.resource.data.roomId == ''
+        && ownsRoom(resource.data.get('roomId', ''));
+
+      allow delete: if signedIn() && uid == me();
+    }
+
+    // ------------------------------------------------------------ rooms
+    match /rooms/{roomId} {
+      // The room code is the secret: anyone signed in may open one room by code,
+      // but listing is limited to the owner's own rooms.
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.ownerId == me();
+
+      allow create: if signedIn() && isOwnerRole()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.get('tenants', []).size() == 0
+        && request.resource.data.get('currentPeople', 0) == 0
+        && request.resource.data.maxPeople is int && request.resource.data.maxPeople > 0;
+
+      allow update: if signedIn() && resource.data.ownerId == me()
+        && unchanged('ownerId')
+        && request.resource.data.get('tenants', []).size() <= request.resource.data.maxPeople
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tenants', 'currentPeople'])
+            || request.resource.data.currentPeople == request.resource.data.get('tenants', []).size());
+
+      // A tenant leaving (account deletion): only removes themselves.
+      allow update: if signedIn() && livesIn(roomId)
+        && changes(['tenants', 'currentPeople'])
+        && request.resource.data.tenants == resource.data.tenants.removeAll([me()])
+        && request.resource.data.currentPeople == request.resource.data.tenants.size();
+
+      allow delete: if signedIn() && resource.data.ownerId == me();
+    }
+
+    // ------------------------------------------------------------ join requests
+    // Document id is "<roomId>_<tenantId>" so the owner rules above can find it.
+    match /room_requests/{id} {
+      allow read: if signedIn() && (resource.data.tenantId == me() || ownsRoom(resource.data.roomId));
+
+      allow create: if signedIn()
+        && request.resource.data.tenantId == me()
+        && id == request.resource.data.roomId + '_' + me()
+        && request.resource.data.status == 'pending'
+        && myRoomId() == ''
+        && validRoomId(request.resource.data.roomId)
+        && roomOf(request.resource.data.roomId).get('maintenance', false) == false
+        && roomOf(request.resource.data.roomId).get('tenants', []).size() < roomOf(request.resource.data.roomId).maxPeople;
+
+      // Tenant sends again after a rejection.
+      allow update: if signedIn() && resource.data.tenantId == me()
+        && resource.data.status != 'accepted'
+        && unchanged('tenantId') && unchanged('roomId')
+        && request.resource.data.status == 'pending'
+        && myRoomId() == '';
+
+      // Owner decides.
+      allow update: if signedIn() && ownsRoom(resource.data.roomId)
+        && changes(['status', 'decidedAt'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+
+      allow delete: if signedIn() && (resource.data.tenantId == me() || ownsRoom(resource.data.roomId));
+    }
+
+    // ------------------------------------------------------------ meter readings
+    match /bills/{id} {
+      allow read: if signedIn() && inRoom(resource.data.roomId);
+      allow create: if signedIn() && ownsRoom(request.resource.data.roomId);
+      allow update: if signedIn() && ownsRoom(resource.data.roomId) && unchanged('roomId');
+      allow delete: if signedIn() && ownsRoom(resource.data.roomId);
+    }
+
+    // ------------------------------------------------------------ bills
+    match /bills_final/{id} {
+      allow read: if signedIn() && inRoom(resource.data.roomId);
+      allow create: if signedIn() && ownsRoom(request.resource.data.roomId);
+      allow update: if signedIn() && ownsRoom(resource.data.roomId) && unchanged('roomId');
+      // Tenant may only say "I have transferred the money".
+      allow update: if signedIn() && livesIn(resource.data.roomId)
+        && changes(['status', 'reportedAt'])
+        && resource.data.get('status', 'unpaid') == 'unpaid'
+        && request.resource.data.status == 'reported';
+      allow delete: if signedIn() && ownsRoom(resource.data.roomId);
+    }
+
+    // ------------------------------------------------------------ issues
+    match /tenant_reports/{id} {
+      allow read: if signedIn() && (resource.data.uid == me() || ownsRoom(resource.data.roomId));
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && livesIn(request.resource.data.roomId)
+        && request.resource.data.status == 'pending';
+      allow update: if signedIn() && ownsRoom(resource.data.roomId)
+        && changes(['status', 'ownerNote', 'updatedAt']);
+      allow delete: if signedIn() && (resource.data.uid == me() || ownsRoom(resource.data.roomId));
+    }
+
+    // ------------------------------------------------------------ residence forms (ID numbers!)
+    match /tenant_forms/{uid} {
+      allow read: if signedIn() && (uid == me() || ownsRoom(resource.data.roomId));
+      allow create, update: if signedIn() && uid == me() && livesIn(request.resource.data.roomId);
+      allow update: if signedIn() && uid != me() && ownsRoom(resource.data.roomId) && changes(['exported']);
+      allow delete: if signedIn() && (uid == me() || ownsRoom(resource.data.roomId));
+    }
+
+    // ------------------------------------------------------------ tenant history (one document per stay)
+    match /room_stays/{id} {
+      allow read: if signedIn() && (resource.data.ownerId == me() || resource.data.tenantId == me());
+      // Owner records a stay in their own room (on accept, or a closed one for tenants from before history).
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && ownsRoom(request.resource.data.roomId)
+        && request.resource.data.tenantId is string && request.resource.data.tenantId != ''
+        && request.resource.data.joinedAt is int && request.resource.data.leftAt is int;
+      // Owner closes a stay; the tenant closes their own when deleting their account. Only the end can change.
+      allow update: if signedIn()
+        && (resource.data.ownerId == me() || resource.data.tenantId == me())
+        && resource.data.leftAt == 0
+        && changes(['leftAt', 'leftReason'])
+        && request.resource.data.leftAt is int && request.resource.data.leftAt > 0;
+      allow delete: if signedIn() && resource.data.ownerId == me();
+    }
+
+    // ------------------------------------------------------------ chat
+    match /messages/{roomId}/chat/{msgId} {
+      allow read: if signedIn() && inRoom(roomId);
+      allow create: if signedIn() && inRoom(roomId) && request.resource.data.senderId == me();
+      allow delete: if signedIn() && ownsRoom(roomId);
+    }
+
+    // ------------------------------------------------------------ announcements (one document per room)
+    match /announcements/{id} {
+      allow read: if signedIn() && (resource.data.ownerId == me() || livesIn(resource.data.roomId));
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && ownsRoom(request.resource.data.roomId);
+      allow delete: if signedIn() && resource.data.ownerId == me();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
