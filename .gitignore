@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local backup of the old XML UI (still in git history: first commit)
+_legacy_ui/
+# Firestore emulator logs
+firestore-debug.log
+*-debug.log

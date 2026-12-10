@@ -1,9 +1,10 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.FYP" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <!-- Compose draws everything; the window theme only sets the canvas colour. -->
+    <style name="Theme.Sunlit" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F7F5F0</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
-
-    <style name="Theme.FYP" parent="Base.Theme.FYP" />
 </resources>

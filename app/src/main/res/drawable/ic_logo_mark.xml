@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SunlitHome mark: sun rising behind two houses. Generated; geometry in a 352x340 box. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="88dp" android:height="85dp"
+    android:viewportWidth="352" android:viewportHeight="340">
+    <group>
+        <path android:strokeColor="#F2DA4A" android:strokeWidth="12" android:pathData="M176.0,68.0L176.0,4.0M255.2,100.8L300.5,55.5M96.8,100.8L51.5,55.5M288.0,180.0L352.0,180.0M64.0,180.0L0.0,180.0M218.9,76.5L231.5,46.0M133.1,76.5L120.5,46.0M279.5,137.1L310.0,124.5M72.5,137.1L42.0,124.5" />
+        <group>
+            <clip-path android:pathData="M0,0L352,0L352,242L176,139L112,179L0,241Z" />
+            <path android:fillColor="#F2DA4A" android:pathData="M176,180m-97,0a97,97 0,1 1,194 0a97,97 0,1 1,-194 0" />
+        </group>
+        <path android:strokeColor="#D9B800" android:strokeWidth="14" android:strokeLineJoin="miter" android:pathData="M12,325L340,325M52,253L52,325M176,225L176,325M300,253L300,325M14,253L121,194L181,228M112,199L176,155L338,250" />
+        <path android:fillColor="#D9B800" android:pathData="M98,261a16.5,16.5 0,0 1,33 0L131,288L98,288ZM216,266a21,21 0,0 1,42 0L258,325L216,325Z" />
+    </group>
+</vector>
